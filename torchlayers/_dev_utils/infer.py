@@ -186,31 +186,7 @@ def create_forward(
         )
 
     def forward(self, inputs, *args, **kwargs):
-        infered_module = getattr(self, module, None)
-        if infered_module is None:
-            module_cls = getattr(self, module_class)
-            # All arguments from non-instantiated module
-            init_args = [
-                getattr(self, argument)
-                for argument in _non_vararg_kwarg(parsed_init_arguments)
-                # List of varargs (if any)
-            ] + list(getattr(self, VARARGS_VARIABLE, ()))
-            # Kwargs to be unpacked (if any)
-            init_kwargs = getattr(self, KWARGS_VARIABLE, {})
-
-            self.add_module(
-                module,
-                module_cls(
-                    # Shape to be inferred. Either 1 for all modules or 2 for RNNs
-                    inputs.shape[inference_index],
-                    *init_args,
-                    **init_kwargs
-                ),
-            )
-
-            infered_module = getattr(self, module)
-
-        return infered_module(inputs, *args, **kwargs)
+        pass
 
     return forward
 

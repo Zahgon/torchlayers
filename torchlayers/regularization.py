@@ -49,9 +49,7 @@ class StochasticDepth(torch.nn.Module):
         self._sampler = torch.Tensor(1)
 
     def forward(self, inputs):
-        if self.training and self._sampler.uniform_():
-            return inputs
-        return self.p * self.module(inputs)
+        pass
 
 
 class Dropout(module.InferDimension):
@@ -111,9 +109,7 @@ class StandardNormalNoise(torch.nn.Module):
     """
 
     def forward(self, inputs):
-        if self.training:
-            return inputs + torch.randn_like(inputs)
-        return inputs
+        pass
 
 
 class UniformNoise(torch.nn.Module):
@@ -142,9 +138,7 @@ class UniformNoise(torch.nn.Module):
     """
 
     def forward(self, inputs):
-        if self.training:
-            return inputs + torch.rand_like(inputs)
-        return inputs
+        pass
 
 
 class WeightDecay(torch.nn.Module):
@@ -164,28 +158,16 @@ class WeightDecay(torch.nn.Module):
         self.hook = self.module.register_full_backward_hook(self._weight_decay_hook)
 
     def remove(self):
-        self.hook.remove()
+        pass
 
     def _weight_decay_hook(self, *_):
-        if self.name is None:
-            for param in self.module.parameters():
-                if param.grad is None or torch.all(param.grad == 0.0):
-                    param.grad = self.regularize(param)
-        else:
-            for name, param in self.module.named_parameters():
-                if self.name in name and (
-                    param.grad is None or torch.all(param.grad == 0.0)
-                ):
-                    param.grad = self.regularize(param)
+        pass
 
     def forward(self, *args, **kwargs):
-        return self.module(*args, **kwargs)
+        pass
 
     def extra_repr(self) -> str:
-        representation = "weight_decay={}".format(self.weight_decay)
-        if self.name is not None:
-            representation += ", name={}".format(self.name)
-        return representation
+        pass
 
     @abc.abstractmethod
     def regularize(self, parameter):
@@ -219,7 +201,7 @@ class L2(WeightDecay):
     """
 
     def regularize(self, parameter):
-        return self.weight_decay * parameter.data
+        pass
 
 
 class L1(WeightDecay):
@@ -249,4 +231,4 @@ class L1(WeightDecay):
     """
 
     def regularize(self, parameter):
-        return self.weight_decay * torch.sign(parameter.data)
+        pass

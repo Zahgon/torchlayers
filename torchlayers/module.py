@@ -96,30 +96,4 @@ class InferDimension(torch.nn.Module):
         return self._reduce(self)
 
     def forward(self, inputs):
-        module = getattr(self, self._inner_module_name, None)
-        if module is None:
-            dimensionality = len(inputs.shape)
-            dispatched_class = self._dispatcher.get(dimensionality)
-            if dispatched_class is None:
-                dispatched_class = self._dispatcher.get("*")
-                if dispatched_class is None:
-                    raise ValueError(
-                        "{} could not be inferred from shape. Got tensor of dimensionality: {} but only {} are allowed".format(
-                            self._module_name,
-                            dimensionality,
-                            list(self._dispatcher.keys()),
-                        )
-                    )
-
-            self.add_module(
-                self._inner_module_name,
-                self._initializer(
-                    dispatched_class,
-                    inputs,
-                    **{
-                        key: getattr(self, key) for key in self._noninferable_attributes
-                    },
-                ),
-            )
-
-        return getattr(self, self._inner_module_name)(inputs)
+        pass

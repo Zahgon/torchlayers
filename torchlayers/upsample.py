@@ -111,7 +111,7 @@ class ConvPixelShuffle(torch.nn.Module):
 
     def post_build(self):
         """Initialize weights after layer was built."""
-        self.icnr_initialization(self.convolution.weight.data)
+        pass
 
     def icnr_initialization(self, tensor):
         """ICNR initializer for checkerboard artifact free sub pixel convolution.
@@ -132,23 +132,7 @@ class ConvPixelShuffle(torch.nn.Module):
                 Tensor initialized using ICNR.
 
         """
-
-        if self.upsample.upscale_factor == 1:
-            return self.initializer(tensor)
-
-        new_shape = [int(tensor.shape[0] / (self.upsample.upscale_factor ** 2))] + list(
-            tensor.shape[1:]
-        )
-
-        subkernel = self.initializer(torch.zeros(new_shape)).transpose(0, 1)
-
-        kernel = subkernel.reshape(subkernel.shape[0], subkernel.shape[1], -1).repeat(
-            1, 1, self.upsample.upscale_factor ** 2
-        )
-
-        return kernel.reshape([-1, tensor.shape[0]] + list(tensor.shape[2:])).transpose(
-            0, 1
-        )
+        pass
 
     def forward(self, inputs):
-        return self.upsample(self.convolution(inputs))
+        pass

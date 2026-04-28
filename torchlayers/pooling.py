@@ -7,7 +7,7 @@ from . import module
 
 class _GlobalPool(torch.nn.Module):
     def forward(self, inputs):
-        return self._pooling(inputs).reshape(inputs.shape[0], -1)
+        pass
 
 
 class GlobalMaxPool1d(_GlobalPool):

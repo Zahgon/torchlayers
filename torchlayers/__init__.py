@@ -147,200 +147,7 @@ def summary(module, *args, **kwargs):
     **kwargs
         Keyword arguments required by module's `forward`
     """
-
-    class Summarizer:
-        def __init__(self, module):
-            self.module = module
-
-            self.names = []
-            self.modules = []
-
-            self.inputs = []
-            self.outputs = []
-
-            self.params = []
-            self.params_sizes = []
-
-            self.buffers = []
-            self.buffers_sizes = []
-
-            self._handles = []
-            self._last_module_state = None
-
-        def __enter__(self):
-            self._last_module_state = self.module.training
-            self.module.eval()
-            for name, submodule in list(self.module.named_modules())[1:]:
-                if "." not in name:
-                    self.names.append(name)
-                    self.modules.append(type(submodule).__name__)
-                    self._handles.append(submodule.register_forward_hook(self.hook))
-            return self
-
-        def __exit__(self, *_, **__):
-            for handle in self._handles:
-                handle.remove()
-            self.module.train(self._last_module_state)
-            return False
-
-        @staticmethod
-        def _parse(item):
-            if torch.is_tensor(item):
-                return tuple(item.shape)
-
-            if isinstance(item, collections.abc.Iterable):
-                return Summarizer._unwrap(
-                    tuple(Summarizer._parse(element) for element in item)
-                )
-            else:
-                return type(item).__name__
-
-        @staticmethod
-        def _unwrap(item):
-            if len(item) == 1:
-                return item[0]
-            return item
-
-        def hook(self, module, inputs, outputs):
-            def _elements_count(iterator):
-                return sum(element.numel() for element in iterator)
-
-            def _elements_size_in_mb(iterator):
-                return (
-                    sum(
-                        element.numel() * element.element_size() for element in iterator
-                    )
-                    / 1_000_000
-                )
-
-            # Inputs and outputs
-            self.inputs.append(Summarizer._parse(inputs))
-            self.outputs.append(Summarizer._parse(outputs))
-
-            # Parameters and buffers
-            self.params.append(_elements_count(module.parameters()))
-            self.params_sizes.append(_elements_size_in_mb(module.parameters()))
-            self.buffers.append(_elements_count(module.buffers()))
-            self.buffers_sizes.append(_elements_size_in_mb(module.buffers()))
-
-        def __call__(self, *args, **kwargs):
-            with torch.no_grad():
-                return self.module(*args, **kwargs)
-            return self
-
-        def string(
-            self,
-            layers: bool = True,
-            inputs: bool = True,
-            outputs: bool = True,
-            params: bool = True,
-            buffers: bool = True,
-        ):
-            def create_text():
-                def conditional_return(conditions, values):
-                    for condition, value in zip(conditions, values):
-                        if condition:
-                            yield value
-
-                def footer(
-                    total_params, total_params_sizes, total_buffers, total_buffers_sizes
-                ):
-                    return "Total params: {} ({:.6f} MB)\nTotal buffers: {} ({:.6f} MB)".format(
-                        total_params,
-                        total_params_sizes,
-                        total_buffers,
-                        total_buffers_sizes,
-                    )
-
-                layers_text = ["Layer (type)"]
-                inputs_text = ["Inputs"]
-                outputs_text = ["Outputs"]
-                params_text = ["Params (size in MB)"]
-                buffers_text = ["Buffers (size in MB)"]
-
-                total_params, total_params_sizes, total_buffers, total_buffers_sizes = (
-                    0,
-                    0,
-                    0,
-                    0,
-                )
-                for (
-                    name,
-                    module,
-                    inp,
-                    out,
-                    param,
-                    param_size,
-                    buffer,
-                    buffer_size,
-                ) in zip(
-                    self.names,
-                    self.modules,
-                    self.inputs,
-                    self.outputs,
-                    self.params,
-                    self.params_sizes,
-                    self.buffers,
-                    self.buffers_sizes,
-                ):
-
-                    layers_text.append("{} ({})".format(name, module))
-                    inputs_text.append("{}".format(inp))
-                    outputs_text.append("{}".format(out))
-                    params_text.append("{} ({:.6f} MB)".format(param, param_size))
-                    buffers_text.append("{} ({:.6f} MB)".format(buffer, buffer_size))
-                    total_params += param
-                    total_params_sizes += param_size
-                    total_buffers += buffer
-                    total_buffers_sizes += buffer_size
-
-                return (
-                    footer(
-                        total_params,
-                        total_params_sizes,
-                        total_buffers,
-                        total_buffers_sizes,
-                    ),
-                    conditional_return(
-                        (layers, inputs, outputs, params, buffers),
-                        (
-                            layers_text,
-                            inputs_text,
-                            outputs_text,
-                            params_text,
-                            buffers_text,
-                        ),
-                    ),
-                )
-
-            def center(columns):
-                # + 2 to leave some space for representation on both sides
-                for column in columns:
-                    longest = max(map(len, column)) + 2
-                    yield tuple(map(lambda string: string.center(longest), column))
-
-            def join(columns):
-                return tuple("|".join(row) for row in zip(*columns))
-
-            footer, columns = create_text()
-            rows = join(center(columns))
-            representation = rows[0]
-            representation += "\n" + "=" * len(rows[0]) + "\n"
-            representation += "-" * len(rows[0]) + "\n"
-            for row in rows[1:]:
-                representation += row
-                representation += "\n" + "-" * len(row) + "\n"
-
-            representation += "=" * len(rows[0]) + "\n"
-            representation += footer
-            return representation
-
-        def __str__(self):
-            return self.string()
-
-    with Summarizer(module) as summarizer:
-        summarizer(*args, **kwargs)
-        return summarizer
+    pass
 
 
 def build(module, *args, **kwargs):
@@ -380,30 +187,7 @@ def build(module, *args, **kwargs):
     **kwargs
         Keyword arguments required by module's `forward`
     """
-
-    def torch_compile(module):
-        with io.BytesIO() as buffer:
-            torch.save(module, buffer)
-            return torch.load(io.BytesIO(buffer.getvalue()))
-
-    def run_post(module):
-        for submodule in module.modules():
-            function = getattr(submodule, "post_build", None)
-            if function is not None:
-                post_build = getattr(submodule, "post_build")
-                if not callable(post_build):
-                    raise ValueError(
-                        "{}'s post_build is required to be a method.".format(submodule)
-                    )
-                submodule.post_build()
-
-    with torch.no_grad():
-        module.eval()
-        module(*args, **kwargs)
-    module.train()
-    module = torch_compile(module)
-    run_post(module)
-    return module
+    pass
 
 
 def infer(module_class, index: str = 1):
@@ -524,7 +308,7 @@ class Lambda(torch.nn.Module):
         self.function: typing.Callable = function
 
     def forward(self, *args, **kwargs) -> typing.Any:
-        return self.function(*args, **kwargs)
+        pass
 
 
 class Concatenate(torch.nn.Module):
@@ -565,7 +349,7 @@ class Concatenate(torch.nn.Module):
         self.dim: int = dim
 
     def forward(self, inputs):
-        return torch.cat(inputs, dim=self.dim)
+        pass
 
 
 class Reshape(torch.nn.Module):
@@ -600,7 +384,7 @@ class Reshape(torch.nn.Module):
         self.shapes: typing.Tuple[int] = shapes
 
     def forward(self, tensor):
-        return torch.reshape(tensor, (tensor.shape[0], *self.shapes))
+        pass
 
 
 ###############################################################################

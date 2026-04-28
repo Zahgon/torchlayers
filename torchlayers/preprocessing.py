@@ -7,9 +7,7 @@ import torch
 
 class _GetInputs(torch.nn.Module):
     def _get_inputs(self, inputs):
-        if self.inplace:
-            return inputs
-        return inputs.clone()
+        pass
 
 
 class RandomApply(_GetInputs):
@@ -38,15 +36,7 @@ class RandomApply(_GetInputs):
         self.inplace: bool = inplace
 
     def forward(self, inputs):
-        if not self.training:
-            return inputs
-
-        x = self._get_inputs(inputs)
-        if random.random() > self.p:
-            return inputs
-        for transform in self.transforms:
-            x = transform(x)
-        return x
+        pass
 
 
 class RandomChoice(torch.nn.Module):
@@ -67,11 +57,7 @@ class RandomChoice(torch.nn.Module):
         self.transforms = torch.nn.ModuleList(transforms)
 
     def forward(self, inputs):
-        if not self.training:
-            return inputs
-
-        transform = random.choice(self.transforms)
-        return transform(inputs)
+        pass
 
 
 class RandomOrder(_GetInputs):
@@ -95,16 +81,7 @@ class RandomOrder(_GetInputs):
         self.inplace: bool = inplace
 
     def forward(self, inputs):
-        if not self.training:
-            return inputs
-
-        x = self._get_inputs(inputs)
-
-        order = list(range(len(self.transforms)))
-        random.shuffle(order)
-        for i in order:
-            x = self.transforms[i](x)
-        return x
+        pass
 
 
 class Normalize(torch.nn.Module):
@@ -128,25 +105,11 @@ class Normalize(torch.nn.Module):
 
     @classmethod
     def _transform_to_tensor(cls, tensor, name: str):
-        if not torch.is_tensor(tensor):
-            if isinstance(tensor, (tuple, list)):
-                return torch.tensor(tensor)
-            else:
-                raise ValueError(
-                    "{} is not an instance of either list, tuple or torch.tensor.".format(
-                        name
-                    )
-                )
-        return tensor
+        pass
 
     @classmethod
     def _check_shape(cls, tensor, name):
-        if len(tensor.shape) > 1:
-            raise ValueError(
-                "{} should be 0 or 1 dimensional tensor. Got {} dimensional tensor.".format(
-                    name, len(tensor.shape)
-                )
-            )
+        pass
 
     def __init__(self, mean: torch.Tensor, std: torch.Tensor, inplace: bool = False):
         tensor_mean = Normalize._transform_to_tensor(mean, "mean")
@@ -166,13 +129,7 @@ class Normalize(torch.nn.Module):
         self.inplace: bool = inplace
 
     def forward(self, inputs):
-        inputs_length = len(inputs.shape) - 2
-        mean = self.mean.view(1, -1, *([1] * inputs_length))
-        std = self.std.view(1, -1, *([1] * inputs_length))
-        if self.inplace:
-            inputs.sub_(mean).div_(std)
-            return inputs
-        return (inputs - mean) / std
+        pass
 
 
 class Transform(_GetInputs):
@@ -207,17 +164,7 @@ class Transform(_GetInputs):
         self.inplace: bool = inplace
 
     def forward(self, inputs):
-        if self.training:
-            x = self._get_inputs(inputs)
-            if self.batch:
-                if random.random() < self.p:
-                    return self.transform(x)
-            else:
-                indices = torch.randperm(x.shape[0])[: int(x.shape[0] * self.p)]
-                x[indices] = self.transform(x[indices])
-                return x
-
-        return inputs
+        pass
 
     @abc.abstractmethod
     def transform(self, x):
@@ -259,14 +206,14 @@ class ClockwiseRandomRotate90(_RandomRotate90):
     __doc__ = _RandomRotate90.__doc__.format("clockwise")
 
     def transform(self, x):
-        return torch.rot90(x, k=self.k, dims=(-1, -2))
+        pass
 
 
 class AntiClockwiseRandomRotate90(_RandomRotate90):
     __doc__ = _RandomRotate90.__doc__.format("anticlockwise")
 
     def transform(self, x):
-        return torch.rot90(x, k=self.k, dims=(-2, -1))
+        pass
 
 
 class RandomHorizontalFlip(Transform):
@@ -275,7 +222,7 @@ class RandomHorizontalFlip(Transform):
     )
 
     def transform(self, x):
-        return torch.flip(x, dims=(-1,))
+        pass
 
 
 class RandomVerticalFlip(Transform):
@@ -284,7 +231,7 @@ class RandomVerticalFlip(Transform):
     )
 
     def transform(self, x):
-        return torch.flip(x, dims=(-2,))
+        pass
 
 
 class RandomVerticalHorizontalFlip(Transform):
@@ -294,7 +241,7 @@ class RandomVerticalHorizontalFlip(Transform):
     )
 
     def transform(self, x):
-        return torch.flip(x, dims=(-2, -1))
+        pass
 
 
 class RandomErasing(Transform):
@@ -346,25 +293,15 @@ class RandomErasing(Transform):
 
     @classmethod
     def _check_min_max(cls, minimum, maximum, name: str):
-        if minimum > maximum:
-            raise ValueError(
-                "{} minimum is greater than maximum. Got minimum: {} and maximum: {}.".format(
-                    name.capitalize(), minimum, maximum
-                )
-            )
+        pass
 
     @classmethod
     def _check_greater_than_zero(cls, value, name: str):
-        if value <= 0:
-            raise ValueError(
-                "Minimal {} should be greater than 0. Got {}".format(name, value)
-            )
+        pass
 
     @classmethod
     def _conditional_default(cls, value, default):
-        if value is None:
-            return default
-        return value
+        pass
 
     def __init__(
         self,
@@ -402,19 +339,4 @@ class RandomErasing(Transform):
         super().__init__(p, batch, inplace)
 
     def transform(self, x):
-        holes = random.randint(self.min_rectangles, self.max_rectangles)
-
-        start_hs = torch.randint(0, x.shape[-2] - self.max_height, (holes,))
-        start_ws = torch.randint(0, x.shape[-1] - self.max_width, (holes,))
-        heights = torch.randint(self.min_height, self.max_height, (holes,))
-        widths = torch.randint(self.min_width, self.max_width, (holes,))
-
-        for start_h, start_w, height, width in zip(start_hs, start_ws, heights, widths):
-            x[..., start_h : start_h + height, start_w : start_w + width] = self.fill(
-                (*(x.shape[:-2]), start_h + height, start_w + width),
-                x.dtype,
-                x.layout,
-                x.device,
-            )
-
-        return x
+        pass

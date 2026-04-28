@@ -35,44 +35,7 @@ class _Conv(module.InferDimension):
         super().__init__(dispatcher=dispatcher, initializer=self._pad, **kwargs)
 
     def _pad(self, inner_class, inputs, **kwargs):
-        def _dimension_pad(dimension, kernel_size, stride, dilation):
-            if kernel_size % 2 == 0:
-                raise ValueError(
-                    'Only asymmetric "same" padding is currently supported. `kernel_size` size has to be odd, but got `kernel_size={}`'.format(
-                        kernel_size
-                    )
-                )
-            if stride % 2 == 0:
-                raise ValueError(
-                    'Only asymmetric "same" padding is currently supported. `stride` size has to be odd, but got `stride={}`'.format(
-                        kernel_size
-                    )
-                )
-
-            return math.ceil(
-                (dimension * stride - dimension + dilation * (kernel_size - 1)) / 2
-            )
-
-        def _expand_if_needed(dimensions, argument):
-            if isinstance(argument, collections.abc.Iterable):
-                return argument
-            return tuple(itertools.repeat(argument, len(dimensions)))
-
-        if isinstance(kwargs["padding"], str) and kwargs["padding"].lower() == "same":
-            dimensions = inputs.shape[2:]
-            paddings = tuple(
-                _dimension_pad(dimension, kernel_size, stride, dilation)
-                for dimension, kernel_size, stride, dilation in zip(
-                    dimensions,
-                    *[
-                        _expand_if_needed(dimensions, kwargs[name])
-                        for name in ("kernel_size", "stride", "dilation")
-                    ],
-                )
-            )
-            kwargs["padding"] = paddings
-
-        return inner_class(**kwargs)
+        pass
 
 
 class Conv(_Conv):
@@ -436,7 +399,7 @@ class SeparableConv(torch.nn.Module):
         )
 
     def forward(self, inputs):
-        return self.pointwise(self.depthwise(inputs))
+        pass
 
 
 class ChannelShuffle(torch.nn.Module):
@@ -478,11 +441,7 @@ class ChannelShuffle(torch.nn.Module):
         self.groups: int = groups
 
     def forward(self, inputs):
-        return (
-            inputs.reshape(inputs.shape[0], self.groups, -1, *inputs.shape[2:])
-            .transpose(1, 2)
-            .reshape(*inputs.shape)
-        )
+        pass
 
 
 class ChannelSplit(torch.nn.Module):
@@ -527,7 +486,7 @@ class ChannelSplit(torch.nn.Module):
         self.dim: int = dim
 
     def forward(self, inputs):
-        return torch.split(inputs, int(inputs.shape[1] * self.p), dim=self.dim)
+        pass
 
 
 class Residual(torch.nn.Module):
@@ -585,10 +544,7 @@ class Residual(torch.nn.Module):
         self.projection: torch.nn.Module = projection
 
     def forward(self, inputs):
-        output = self.module(inputs)
-        if self.projection is not None:
-            inputs = self.projection(inputs)
-        return output + inputs
+        pass
 
 
 class Dense(torch.nn.Module):
@@ -617,7 +573,7 @@ class Dense(torch.nn.Module):
         self.dim: int = dim
 
     def forward(self, inputs):
-        return torch.cat(self.module(inputs), inputs, dim=self.dim)
+        pass
 
 
 class Poly(torch.nn.Module):
@@ -679,13 +635,10 @@ class Poly(torch.nn.Module):
         self.order: int = order
 
     def extra_repr(self):
-        return f"order={self.order},"
+        pass
 
     def forward(self, inputs):
-        outputs = [self.module(inputs)]
-        for _ in range(1, self.order):
-            outputs.append(self.module(outputs[-1]))
-        return torch.stack([inputs] + outputs, dim=0).sum(dim=0)
+        pass
 
 
 class MPoly(torch.nn.Module):
@@ -717,10 +670,7 @@ class MPoly(torch.nn.Module):
         self.poly_modules: torch.nn.Module = torch.nn.ModuleList(poly_modules)
 
     def forward(self, inputs):
-        outputs = [self.poly_modules[0](inputs)]
-        for module in self.poly_modules[1:]:
-            outputs.append(module(outputs[-1]))
-        return torch.stack([inputs] + outputs, dim=0).sum(dim=0)
+        pass
 
 
 class WayPoly(torch.nn.Module):
@@ -753,10 +703,7 @@ class WayPoly(torch.nn.Module):
         self.poly_modules: torch.nn.Module = torch.nn.ModuleList(poly_modules)
 
     def forward(self, inputs):
-        outputs = []
-        for module in self.poly_modules:
-            outputs.append(module(inputs))
-        return torch.stack([inputs] + outputs, dim=0).sum(dim=0)
+        pass
 
 
 class SqueezeExcitation(torch.nn.Module):
@@ -817,13 +764,7 @@ class SqueezeExcitation(torch.nn.Module):
         self._second = torch.nn.Linear(self.hidden, in_channels)
 
     def forward(self, inputs):
-        excitation = self.sigmoid(
-            self._second(self.activation(self._first(self._pooling(inputs))))
-        )
-
-        return inputs * excitation.view(
-            *excitation.shape, *([1] * (len(inputs.shape) - 2))
-        )
+        pass
 
 
 class Fire(torch.nn.Module):
@@ -890,10 +831,7 @@ class Fire(torch.nn.Module):
         )
 
     def forward(self, inputs):
-        squeeze = self.squeeze(inputs)
-        return torch.cat(
-            (self.expand_small(squeeze), self.expand_large(squeeze)), dim=1
-        )
+        pass
 
 
 class InvertedResidualBottleneck(torch.nn.Module):
@@ -953,9 +891,7 @@ class InvertedResidualBottleneck(torch.nn.Module):
         squeeze_excitation_sigmoid=None,
     ):
         def _add_batchnorm(block, channels):
-            if batchnorm:
-                block.append(normalization.BatchNorm(channels))
-            return block
+            pass
 
         super().__init__()
 
@@ -1031,4 +967,4 @@ class InvertedResidualBottleneck(torch.nn.Module):
         self.block = Residual(torch.nn.Sequential(initial, depthwise, squeeze))
 
     def forward(self, inputs):
-        return self.block(inputs)
+        pass

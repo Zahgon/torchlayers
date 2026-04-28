@@ -18,7 +18,7 @@ def hard_sigmoid(tensor: torch.Tensor, inplace: bool = False) -> torch.Tensor:
     -------
     torch.Tensor
     """
-    return torch.nn.functional.hardtanh(tensor, min_val=0, inplace=inplace)
+    pass
 
 
 class HardSigmoid(torch.nn.Module):
@@ -35,7 +35,7 @@ class HardSigmoid(torch.nn.Module):
     """
 
     def forward(self, tensor: torch.Tensor):
-        return hard_sigmoid(tensor)
+        pass
 
 
 def swish(tensor: torch.Tensor, beta: float = 1.0) -> torch.Tensor:
@@ -55,7 +55,7 @@ def swish(tensor: torch.Tensor, beta: float = 1.0) -> torch.Tensor:
     -------
     torch.Tensor
     """
-    return torch.sigmoid(beta * tensor) * tensor
+    pass
 
 
 class Swish(torch.nn.Module):
@@ -81,7 +81,7 @@ class Swish(torch.nn.Module):
         self.beta = beta
 
     def forward(self, tensor: torch.Tensor):
-        return swish(tensor, self.beta)
+        pass
 
 
 def hard_swish(tensor: torch.Tensor) -> torch.Tensor:
@@ -99,7 +99,7 @@ def hard_swish(tensor: torch.Tensor) -> torch.Tensor:
     -------
     torch.Tensor
     """
-    return tensor * torch.nn.functional.relu6(tensor + 3) / 6
+    pass
 
 
 class HardSwish(torch.nn.Module):
@@ -122,4 +122,4 @@ class HardSwish(torch.nn.Module):
     """
 
     def forward(self, tensor: torch.Tensor):
-        return hard_swish(tensor)
+        pass
